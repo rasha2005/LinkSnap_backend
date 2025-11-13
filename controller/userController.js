@@ -8,6 +8,7 @@ import { nanoid } from "nanoid";
 
 export const registerUser = async (req, res) => {
     try {
+      console.log("hsuueueueuue")
       const data = req.body.data;
       const {email, phone, password } = data
       const existingUser = await User.findOne({ email });
@@ -29,7 +30,7 @@ export const registerUser = async (req, res) => {
       const token = jwt.sign({ userId: savedUser._id }, process.env.JWT_SECRET, { expiresIn: "5m" });
   
       const verifyLink = `${process.env.FRONT_URL}/verify-email?token=${token}`;
-  
+      try{
       const transporter = nodemailer.createTransport({
         service: "gmail",
         auth: {
@@ -43,6 +44,10 @@ export const registerUser = async (req, res) => {
         subject: "Verify your Email",
         html: `Click the link to verify your account: <a href="${verifyLink}">Verify Email</a>`,
       });
+    } catch (err) {
+      console.error("Email sending failed:", err.message);
+      return res.status(500).json({ success: false, message: "Email sending failed" });
+    }
   
       res.status(201).json({ success: true , message: "Registration successful! Please check your email to verify your account.", userId: savedUser._id });
     } catch (error) {
