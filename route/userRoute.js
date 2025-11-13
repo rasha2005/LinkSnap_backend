@@ -7,7 +7,7 @@ import Auth from "../service/auth.js";
 userRouter.post('/register' , registerUser );
 userRouter.post('/login' , loginUser );
 userRouter.post('/url' ,Auth, createShortUrl );
-userRouter.get('/verify-email', verifyEmail);
+userRouter.patch('/verify-email', verifyEmail);
 userRouter.get('/my-urls',Auth,getUrlById);
 
 

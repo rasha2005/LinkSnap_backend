@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import cors from "cors";
 import userRouter from "./route/userRoute.js";
 import cookieParser from "cookie-parser";
+import redirectRouter from "./route/reirectRoute.js";
 
 const app = express();
 
@@ -27,6 +28,7 @@ mongoose.connect(MONGO_URI)
 
 
 app.use("/api/user", userRouter);
+app.use("/", redirectRouter);
 
 
 

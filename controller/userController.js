@@ -57,7 +57,7 @@ export const registerUser = async (req, res) => {
      const user= await User.findByIdAndUpdate({_id:decoded.userId}, { isVerified: true });
      if(user){
   
-       const authtoken = jwt.sign(
+       const token = jwt.sign(
          { id: user._id, email: user.email }, 
          process.env.JWT_SECRET,  
          { expiresIn:process.env.EXPIRES_IN}             
@@ -76,7 +76,7 @@ export const registerUser = async (req, res) => {
       //   sameSite: isProduction ? "none" : "lax",
       //   maxAge: 7 * 24 * 60 * 60 * 1000 
       // });
-        res.status(200).json({ success: true, message: "Email verified successfully!",authtoken })
+        res.status(200).json({ success: true, message: "Email verified successfully!",token })
     }
   
     } catch (error) {
@@ -92,7 +92,7 @@ export const registerUser = async (req, res) => {
     
         const user = await User.findOne({ email });
         if (!user) {
-          return res.status(200).json({success:true, message: "Invalid email or password" });
+          return res.status(200).json({success:false, message: "Invalid email or password" });
         }
     
         const isMatch = await bcrypt.compare(password, user.password);
@@ -110,20 +110,20 @@ export const registerUser = async (req, res) => {
           process.env.JWT_SECRET,  
           { expiresIn:process.env.EXPIRES_IN}             
         );
-        // const refreshToken = jwt.sign(
-        //   { id: user._id },
-        //   process.env.JWT_REFRESH_SECRET,
-        //   { expiresIn: "7d" } // Longer life
-        // );
+        const refreshToken = jwt.sign(
+          { id: user._id },
+          process.env.JWT_SECRET,
+          { expiresIn: "7d" } 
+        );
     
-        // const isProduction = process.env.NODE_ENV === "production"
+        const isProduction = process.env.NODE_ENV === "production"
   
-        // res.cookie("refreshToken", refreshToken, {
-        //   httpOnly: true,
-        //   secure: isProduction,
-        //   sameSite: isProduction ? "none" : "lax",
-        //   maxAge: 7 * 24 * 60 * 60 * 1000 
-        // });
+        res.cookie("refreshToken", refreshToken, {
+          httpOnly: true,
+          secure: isProduction,
+          sameSite: isProduction ? "none" : "lax",
+          maxAge: 7 * 24 * 60 * 60 * 1000 
+        });
     
         res.status(200).json({
           success:true,
@@ -198,5 +198,26 @@ export const getUrlById = async (req, res) => {
 
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+
+export const redirectUrl = async (req, res) => {
+  try {
+    const { shortId } = req.params;
+
+    const urlDoc = await Url.findOne({ shortId });
+    if (!urlDoc) {
+      return res.status(404).json({ message: "Short URL not found" });
+    }
+
+    urlDoc.clicks += 1;
+    await urlDoc.save();
+
+    return res.redirect(urlDoc.longUrl);
+
+  } catch (error) {
+    console.error("Redirect error:", error);
+    res.status(500).json({ message: "Server error during redirect" });
   }
 };
